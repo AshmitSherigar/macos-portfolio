@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import { useRef } from 'react';
 import { dockApps, locations } from '../constants';
 import { Tooltip } from 'react-tooltip';
 import { useGSAP } from '@gsap/react';
@@ -8,7 +8,7 @@ import useLocationStore from '../store/location';
 
 const Dock = () => {
   const { openWindow, closeWindow, windows } = useWindowStore();
-  const { activeLocation, setActiveLocation } = useLocationStore();
+  const { setActiveLocation } = useLocationStore();
   const dockRef = useRef(null);
   useGSAP(() => {
     const dock = dockRef.current;

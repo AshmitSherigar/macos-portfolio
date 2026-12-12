@@ -1,4 +1,3 @@
-import React from 'react';
 import useWindowStore from '../store/window';
 import { WindowControls } from '../components';
 import WindowWrapper from '../hoc/WindowWrapper';
@@ -17,12 +16,13 @@ const Text = () => {
         <WindowControls target={'txtfile'} />
         <h3>{name}</h3>
       </div>
-      <div className="p-3 space-y-6 bg-white">
+      <div className="note-body p-3 space-y-6 bg-white">
         {image ? (
-          <div className="w-full flex items-center justify-center">
+          <div className="note-image w-full flex items-center justify-center">
             <img
               src={image}
               alt={name}
+              onError={(event) => { event.currentTarget.hidden = true; }}
               className=" w-[25vw] h-[45vh] rounded-3xl"
             />
           </div>
@@ -33,6 +33,7 @@ const Text = () => {
         {Array.isArray(description) && description.length > 0 ? (
           <div
             className={clsx(
+              'note-copy',
               image && subtitle && description ? 'overflow-y-scroll h-50' : '',
             )}
           >

@@ -1,79 +1,70 @@
-import React, { useState } from 'react';
-import { WindowControls } from '../components';
+import { useEffect, useState } from 'react';
+import { Camera as CameraIcon } from 'lucide-react';
+import { WindowControls, WebcamCapture } from '../components';
 import WindowWrapper from '../hoc/WindowWrapper';
-import {WebcamCapture} from '../components';
 import clsx from 'clsx';
 import useWindowStore from '../store/window';
 
-const Camera = () => {
+const Camera = ({ isActive }) => {
   const { openWindow } = useWindowStore();
+  const [visible, setVisible] = useState(() => !document.hidden);
+  useEffect(() => {
+    const update = () => setVisible(!document.hidden);
+    document.addEventListener('visibilitychange', update);
+    return () => document.removeEventListener('visibilitychange', update);
+  }, []);
+  const streaming = isActive && visible;
   const [imageArray, setImageArray] = useState([]);
 
   const receiveImage = (data) => {
-    setImageArray((prev) => {
-      const updated = [data, ...prev];
-      return updated.slice(0, 7);
+    setImageArray((previous) => [data, ...previous].slice(0, 7));
+  };
+
+  const openCapture = (image, index) => {
+    openWindow('imgfile', {
+      id: `capture-${index}`,
+      name: `Camera Photo ${index + 1}`,
+      icon: '/images/image.png',
+      kind: 'file',
+      fileType: 'img',
+      imageUrl: image,
     });
   };
 
   return (
     <>
-      <div id="window-header">
-        <WindowControls target={'camera'} />
+      <div id="window-header" className="camera-desktop-header">
+        <WindowControls target="camera" />
+        <h2>Camera</h2>
       </div>
-      <div className="bg-white flex flex-col h-full w-[50vw]">
-        {/* Camera */}
-        <div className="flex-1 p-2">
-          <WebcamCapture sendImage={receiveImage} />
+      <div className="camera-app-content">
+        <div className="camera-stage">
+          {streaming && <WebcamCapture sendImage={receiveImage} />}
         </div>
-        {/* Film strip */}
-        <div className="h-32 border-t border-neutral-300 bg-gradient-to-b from-neutral-100 via-neutral-200 to-neutral-300 shadow-inner">
-          <div className="flex h-full items-center justify-center px-5">
-            <div className="flex gap-1.5 overflow-hidden rounded-xl bg-white/20 px-2 py-2 backdrop-blur-sm">
-              {Array.from({ length: 7 }).map((_, idx) => {
-                const image = imageArray[idx];
-
-                return image ? (
-                  <div
-                    key={idx}
-                    className={clsx(
-                      'rounded-xl bg-white p-1 shadow-sm transition-all duration-200',
-                      idx === 0
-                        ? 'scale-105 shadow-lg ring-2 ring-sky-400'
-                        : 'hover:-translate-y-1 hover:shadow-md'
-                    )}
-                  >
-                    <img
-                      onClick={() => {
-                        openWindow('imgfile', {
-                          idx,
-                          name: 'Camera Photo',
-                          icon: '/images/image.png',
-                          kind: 'file',
-                          fileType: 'img',
-                          imageUrl: image,
-                        });
-                      }}
-                      src={image}
-                      alt={`Capture ${idx + 1}`}
-                      className="h-20 w-28 rounded-lg object-cover"
-                    />
-                  </div>
-                ) : (
-                  <div
-                    key={idx}
-                    className="flex h-22 w-30 flex-shrink-0 items-center justify-center rounded-xl border border-dashed border-neutral-400 bg-white/40"
-                  >
-                    <div className="h-8 w-8 rounded-full border border-neutral-400 opacity-80" />
-                  </div>
-                );
-              })}
+        <div className="camera-roll" aria-label="Recent camera photos">
+          <div className="camera-roll-heading"><CameraIcon aria-hidden="true" /><span>Recent</span></div>
+          {imageArray.length ? (
+            <div className="camera-roll-items">
+              {imageArray.map((image, index) => (
+                <button
+                  type="button"
+                  key={`${index}-${image.slice(0, 24)}`}
+                  onClick={() => openCapture(image, index)}
+                  aria-label={`Open captured photo ${index + 1}`}
+                  className={clsx('camera-roll-photo', index === 0 && 'current')}
+                >
+                  <img src={image} alt="" />
+                </button>
+              ))}
             </div>
-          </div>
+          ) : (
+            <p className="camera-roll-empty">Captured photos will appear here.</p>
+          )}
         </div>
       </div>
     </>
   );
 };
+
 const CameraWindow = WindowWrapper(Camera, 'camera');
 export default CameraWindow;

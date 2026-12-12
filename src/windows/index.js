@@ -1,5 +1,5 @@
-import Terminal from './Terminal';
 import Safari from './Safari';
+import Terminal from './Terminal';
 import Resume from './Resume';
 import Finder from './Finder';
 import Text from './Text';
@@ -10,8 +10,8 @@ import Preloader from './Preloader';
 import Camera from './Camera';
 
 export {
-  Terminal,
   Safari,
+  Terminal,
   Resume,
   Finder,
   Text,

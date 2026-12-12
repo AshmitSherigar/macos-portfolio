@@ -1,4 +1,3 @@
-import React from 'react';
 import dayjs from 'dayjs';
 import { navIcons, navLinks } from '../constants';
 import useWindowStore from '../store/window';

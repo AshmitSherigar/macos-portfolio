@@ -1,56 +1,63 @@
-import React from 'react';
-import WindowControls from '../components/WindowControls';
-import WindowWrapper from '../hoc/WindowWrapper';
-import {
-  ChevronLeft,
-  ChevronRight,
-  Copy,
-  PanelLeft,
-  Plus,
-  Search,
-  Share,
-  ShieldHalf,
-} from 'lucide-react';
+import { useState } from 'react';
+import { BookOpen, ChevronLeft, ChevronRight, Globe, Search, SquaresIntersect } from 'lucide-react';
+import { WindowControls } from '../components';
+import { locations, socials } from '../constants';
+import useWindowStore from '../store/window';
 
-const Safari = () => {
+const favorites = [
+  ...socials.filter(({ text }) => ['Github', 'LinkedIn'].includes(text))
+    .map(({ text, link, icon }) => ({ label: text === 'Github' ? 'GitHub' : text, href: link, icon })),
+  ...locations.work.children.flatMap((project) => project.children
+    .filter(({ href }) => href && new URL(href).hostname !== 'github.com')
+    .map(({ href }) => ({ label: project.name.split(' — ')[0], href }))),
+];
+
+const AddressBar = () => (
+  <div className="safari-address">
+    <Search size={16} aria-hidden="true" />
+    <span>Search or enter website name</span>
+  </div>
+);
+
+const Safari = ({ isOpen }) => {
+  const closeWindow = useWindowStore((state) => state.closeWindow);
+  const [expanded, setExpanded] = useState(false);
   return (
     <>
-      <div id="window-header">
-        <WindowControls target='safari' />
-
-        <PanelLeft className="ml-10 icon" />
-
-        <div className="flex items-center gap-1 ml-5">
-          <ChevronLeft className="icon" />
-          <ChevronRight className="icon" />
-        </div>
-
-        <div className="flex-1 flex-center gap-3">
-          <ShieldHalf className="icon" />
-          <div className="search">
-            <Search className="icon" />
-            <input
-              type="text"
-              placeholder="Search or enter website"
-              className="flex-1"
-            />
+      <div id="window-header" className="safari-toolbar">
+        <WindowControls
+          target="safari"
+          onMinimize={() => closeWindow('safari')}
+          onToggleSize={() => setExpanded((value) => !value)}
+          expanded={expanded}
+        />
+        <AddressBar />
+      </div>
+      <div className="safari-start" data-expanded={expanded}>
+        <h1>Favorites</h1>
+        <ul className="safari-favorites">
+          {favorites.map(({ label, href, icon }) => (
+            <li key={href}>
+              <a href={href} target="_blank" rel="noopener noreferrer">
+                <span className="safari-favorite-icon">
+                  {icon ? <img src={icon} alt="" /> : <Globe size={24} aria-hidden="true" />}
+                </span>
+                <span>{label}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+      {isOpen && (
+        <div className="safari-bottom">
+          <AddressBar />
+          <div className="safari-symbols" aria-hidden="true">
+            <ChevronLeft /><ChevronRight /><BookOpen /><SquaresIntersect />
           </div>
         </div>
-
-        <div className="flex items-center gap-5">
-          <Share className="icon" />
-          <Plus className="icon" />
-          <Copy className="icon" />
-        </div>
-
-        <div className='blog'>
-            <h2></h2>
-        </div>
-      </div>
+      )}
     </>
   );
 };
 
-const SafariWindow = WindowWrapper(Safari, 'safari');
-
-export default SafariWindow;
+export default Safari;
