@@ -30,6 +30,9 @@ const Finder = () => {
   const { openWindow } = useWindowStore();
   const [mobileTab, setMobileTab] = useState('browse');
   const [contextItem, setContextItem] = useState(null);
+  const [selection, setSelection] = useState(null);
+  const [folderOrders, setFolderOrders] = useState(new Map());
+  const desktopDrag = useRef(null);
   const pressTimer = useRef(null);
   const pressStart = useRef(null);
   const longPressHandled = useRef(false);
@@ -102,7 +105,7 @@ const Finder = () => {
   const renderItem = (item, index) => {
     const file = item.kind === 'file';
     return (
-      <li key={`${item.name}-${index}`} className={clsx(item.position, contextItem === item && 'is-selected')}>
+      <li key={`${item.name}-${index}`} className={clsx(contextItem === item && 'is-selected')}>
         <button
           type="button"
           onClick={() => handleOpenClick(item)}
@@ -166,6 +169,16 @@ const Finder = () => {
   );
 
   const currentItems = activeLocation?.children || [];
+  const desktopItems = folderOrders.get(activeLocation) ?? currentItems;
+  const reorderDesktopItems = (event, target) => {
+    event.preventDefault();
+    const source = desktopDrag.current;
+    desktopDrag.current = null;
+    if (!source || source === target || !desktopItems.includes(source)) return;
+    const reordered = desktopItems.filter((item) => item !== source);
+    reordered.splice(desktopItems.indexOf(target), 0, source);
+    setFolderOrders((orders) => new Map(orders).set(activeLocation, reordered));
+  };
 
   return (
     <>
@@ -256,13 +269,38 @@ const Finder = () => {
         )}
       </div>
 
-      <div className="bg-white flex h-full finder-desktop-layout">
+      <div className="finder-desktop-layout">
         <div className="sidebar">
           {renderList('Favorites', locationList)}
           {renderList('My Projects', locations.work.children)}
         </div>
-        <ul className="content">
-          {currentItems.map((item, index) => renderItem(item, index))}
+        <ul className="finder-icon-grid">
+          {desktopItems.map((item) => (
+            <li key={item.id}
+              onDragOver={(event) => {
+                if (desktopDrag.current) event.preventDefault();
+              }}
+              onDrop={(event) => reorderDesktopItems(event, item)}
+            >
+              <button type="button" aria-pressed={selection === item} draggable
+                onClick={(event) => {
+                  setSelection(item);
+                  if (event.detail === 0) openItem(item);
+                }}
+                onDoubleClick={() => openItem(item)}
+                onDragStart={(event) => {
+                  desktopDrag.current = item;
+                  setSelection(item);
+                  event.dataTransfer.effectAllowed = 'move';
+                  event.dataTransfer.setData('text/plain', item.name);
+                }}
+                onDragEnd={() => { desktopDrag.current = null; }}
+              >
+                <img src={item.icon} alt="" draggable={false} />
+                <span>{item.name}</span>
+              </button>
+            </li>
+          ))}
         </ul>
       </div>
     </>

@@ -1,3 +1,4 @@
+import { ChevronLeft } from 'lucide-react';
 import { useRef } from 'react';
 import useWindowStore from '../store/window';
 import { useGSAP } from '@gsap/react';
@@ -15,39 +16,58 @@ const APP_TITLES = {
 const WindowWrapper = (Component, windowKey) => {
   const Wrapped = (props) => {
     const { focusWindow, windows } = useWindowStore();
-    const { isOpen, zIndex } = windows[windowKey];
+    const { isOpen, isExpanded, zIndex } = windows[windowKey];
     const isActive = isOpen && Object.values(windows).every((item) => !item.isOpen || item.zIndex <= zIndex);
     const ref = useRef(null);
 
-    useGSAP(() => {
-      const el = ref.current;
-      if (!el || !isOpen || !window.matchMedia('(min-width: 901px) and (prefers-reduced-motion: no-preference)').matches) return;
-
-      gsap.fromTo(
-        el,
-        { scale: 0.8, opacity: 0, y: 40 },
-        { scale: 1, opacity: 1, y: 0, duration: 0.4, ease: 'power3.out' },
-      );
-    }, [isOpen]);
+    const position = useRef({ x: 0, y: 0 });
 
     useGSAP(() => {
       const el = ref.current;
-      if (!el) return;
+      if (!el || !isOpen || isExpanded) return;
+      const header = el.querySelector('#window-header');
+      if (!header) return;
 
       const media = gsap.matchMedia();
       media.add('(min-width: 901px)', () => {
-        const [instance] = Draggable.create(el, {
-          onPress: () => focusWindow(windowKey),
-          trigger: el.querySelector('#window-header'),
-        });
-        return () => instance.kill();
+        gsap.set(el, position.current);
+        const [instance] = Draggable.create(el, { trigger: header, dragClickables: false });
+        const constrain = () => {
+          instance.update();
+          const frame = el.getBoundingClientRect();
+          const viewport = document.documentElement;
+          const x = frame.left - instance.x;
+          const y = frame.top - instance.y;
+          const top = document.querySelector('main > nav')?.getBoundingClientRect().bottom || 0;
+          const minX = 8 - x;
+          const minY = top + 4 - y;
+          instance.applyBounds({
+            minX,
+            maxX: Math.max(minX, viewport.clientWidth - frame.width - 8 - x),
+            minY,
+            maxY: Math.max(minY, viewport.clientHeight - header.offsetHeight - 12 - y),
+          });
+        };
+        constrain();
+        window.addEventListener('resize', constrain);
+        const observer = new ResizeObserver(constrain);
+        observer.observe(el);
+        return () => {
+          position.current = { x: instance.x, y: instance.y };
+          observer.disconnect();
+          window.removeEventListener('resize', constrain);
+          instance.kill();
+          gsap.set(el, { clearProps: 'transform' });
+        };
       });
-
       return () => media.revert();
-    }, []);
+    }, { dependencies: [isOpen, isExpanded], revertOnUpdate: true });
 
     return (
-      <section id={windowKey} ref={ref} style={{ zIndex }} hidden={!isOpen} className="absolute mobile-app-view">
+      <section id={windowKey} ref={ref} style={{ zIndex }} hidden={!isOpen} data-window-expanded={isExpanded || undefined}
+        onPointerDownCapture={() => {
+          if (!isActive && window.matchMedia('(min-width: 901px)').matches) focusWindow(windowKey);
+        }} className="absolute mobile-app-view">
         <div className="mobile-status-bar" aria-label={`Current time ${dayjs().format('h:mm')}`}>
           <time>{dayjs().format('h:mm')}</time>
           <div className="mobile-status-icons" aria-hidden="true">
@@ -63,7 +83,7 @@ const WindowWrapper = (Component, windowKey) => {
             } else {
               useWindowStore.getState().closeWindow(windowKey);
             }
-          }} aria-label={`Back to ${'previous screen'}`}>‹ <span>{'Back'}</span></button>
+          }} aria-label="Back to previous screen"><ChevronLeft size={20} aria-hidden="true" /><span>Back</span></button>
           <strong>{APP_TITLES[windowKey] || 'App'}</strong>
           <span aria-hidden="true" />
         </div>

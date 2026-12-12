@@ -22,6 +22,16 @@ const useWindowStore = create(
         win.isOpen = false;
         win.zIndex = INITIAL_Z_INDEX;
         win.data = null;
+        win.isExpanded = false;
+      }),
+    minimizeWindow: (windowKey) =>
+      set((state) => {
+        state.windows[windowKey].isOpen = false;
+      }),
+    toggleWindowSize: (windowKey) =>
+      set((state) => {
+        const win = state.windows[windowKey];
+        win.isExpanded = !win.isExpanded;
       }),
     focusWindow: (windowKey) =>
       set((state) => {

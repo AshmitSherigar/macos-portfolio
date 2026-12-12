@@ -1,8 +1,6 @@
-import { useState } from 'react';
 import { BookOpen, ChevronLeft, ChevronRight, Globe, Search, SquaresIntersect } from 'lucide-react';
 import { WindowControls } from '../components';
 import { locations, socials } from '../constants';
-import useWindowStore from '../store/window';
 
 const favorites = [
   ...socials.filter(({ text }) => ['Github', 'LinkedIn'].includes(text))
@@ -20,20 +18,13 @@ const AddressBar = () => (
 );
 
 const Safari = ({ isOpen }) => {
-  const closeWindow = useWindowStore((state) => state.closeWindow);
-  const [expanded, setExpanded] = useState(false);
   return (
     <>
       <div id="window-header" className="safari-toolbar">
-        <WindowControls
-          target="safari"
-          onMinimize={() => closeWindow('safari')}
-          onToggleSize={() => setExpanded((value) => !value)}
-          expanded={expanded}
-        />
+        <WindowControls target="safari" />
         <AddressBar />
       </div>
-      <div className="safari-start" data-expanded={expanded}>
+      <div className="safari-start">
         <h1>Favorites</h1>
         <ul className="safari-favorites">
           {favorites.map(({ label, href, icon }) => (
